@@ -1,0 +1,137 @@
+name: release GitHub
+
+# A v* tag builds ai-boss, ai-hr and ai-boss-eval for six targets and attaches the archives to a
+# GitHub release. Dispatch with publish=false for a build-only dry run.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, vX.Y.Z. Empty builds the selected ref."
+        type: string
+        required: false
+      publish:
+        description: "Publish the release. Off builds and checks only."
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_RELEASE_STRIP: "true"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - id: info
+        env:
+          TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[] | select(.name=="ai-boss") | .version')"
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "tag $TAG does not match workspace version $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: darwin-arm64, os: macos-latest, target: aarch64-apple-darwin, smoke: true }
+          - { platform: darwin-x64, os: macos-15-intel, target: x86_64-apple-darwin, smoke: true }
+          # 22.04, so the binaries run on glibc 2.35 and newer.
+          - { platform: linux-x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, smoke: true }
+          - { platform: linux-arm64, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, smoke: true }
+          - { platform: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc, smoke: true }
+          # Cross-compiled: the runner cannot run it.
+          - { platform: windows-arm64, os: windows-latest, target: aarch64-pc-windows-msvc, smoke: false }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.94.0"
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        env:
+          # RUSTFLAGS replaces .cargo/config.toml rustflags, so repeat the CRT flag on Windows.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: cargo build --locked --release --target ${{ matrix.target }} -p ai-boss -p ai-hr -p boss-eval
+      - name: Check the C runtime is static
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dumpbin = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          foreach ($exe in Get-ChildItem "target/${{ matrix.target }}/release/*.exe") {
+            $deps = & $dumpbin /dependents $exe.FullName
+            if ($deps -match 'VCRUNTIME140|MSVCP140') { Write-Error "$($exe.Name) links the dynamic CRT"; exit 1 }
+          }
+      - name: Smoke test
+        if: matrix.smoke
+        shell: bash
+        run: |
+          ext=""; [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          for b in ai-boss ai-hr; do "target/${{ matrix.target }}/release/$b$ext" --version; done
+      - name: Package
+        shell: bash
+        run: |
+          name="andonlabs-${{ needs.verify.outputs.version }}-${{ matrix.platform }}"
+          mkdir -p "dist/$name"
+          ext=""; [ "${{ runner.os }}" = "Windows" ] && ext=".exe"
+          for b in ai-boss ai-hr ai-boss-eval; do cp "target/${{ matrix.target }}/release/$b$ext" "dist/$name/"; done
+          cp README.md "dist/$name/"
+          cd dist
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a "$name.zip" "$name" > /dev/null
+            archive="$name.zip"
+          else
+            tar -czf "$name.tar.gz" "$name"
+            archive="$name.tar.gz"
+          fi
+          if command -v sha256sum > /dev/null; then sha256sum "$archive" > "$archive.sha256"; else shasum -a 256 "$archive" > "$archive.sha256"; fi
+          rm -rf "$name"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: andonlabs-${{ matrix.platform }}
+          path: dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') || inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: andonlabs-*
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          files: dist/*
+          generate_release_notes: true
