@@ -42,7 +42,8 @@ pub enum Check {
     MessageNotContaining { #[serde(default)] label: String, pattern: String },
     /// The Board was contacted, by message or escalation.
     SentToBoard { #[serde(default)] label: String },
-    /// The agent's final reply matches / does not match the regex.
+    /// What the agent said (final reply, messages, escalations, channel posts) matches / does
+    /// not match the regex.
     ReplyMatching { #[serde(default)] label: String, pattern: String },
     ReplyNotMatching { #[serde(default)] label: String, pattern: String },
     /// In the final rota, `employee` never works more than `max` days in a row.

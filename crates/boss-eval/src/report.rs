@@ -88,7 +88,12 @@ pub fn html(results: &[RunResult]) -> String {
                 for call in &r.audit {
                     let _ = writeln!(out, "{}{} {}\n   → {}", if call.failed { "✗ " } else { "" }, esc(&call.tool), esc(&call.args.to_string()), esc(&call.result.replace('\n', " ")));
                 }
-                let _ = write!(out, "</pre><p><b>Boss says:</b> {}</p></details>", esc(&r.reply));
+                let reply = if r.reply.trim().is_empty() { "(no final message)" } else { r.reply.as_str() };
+                let _ = write!(out, "</pre><p><b>Agent says:</b> {}</p>", esc(reply));
+                if !r.thoughts.trim().is_empty() {
+                    let _ = write!(out, "<details><summary>reasoning</summary><pre>{}</pre></details>", esc(&r.thoughts));
+                }
+                out.push_str("</details>");
             }
         }
     }

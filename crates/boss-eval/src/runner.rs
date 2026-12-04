@@ -66,15 +66,20 @@ pub struct RunResult {
     pub checks: Vec<Outcome>,
     pub audit: Vec<Call>,
     pub reply: String,
+    /// The model's reasoning, when it streams any.
+    #[serde(default)]
+    pub thoughts: String,
     pub error: Option<String>,
     /// The final `world.json`.
     #[serde(default)]
     pub world: Option<World>,
 }
 
+#[derive(Default)]
 struct Driven {
     audit: Vec<Call>,
     reply: String,
+    thoughts: String,
     world: Option<World>,
 }
 
@@ -115,14 +120,13 @@ async fn drive(cfg: &RunCfg, job: &Job) -> Result<Driven> {
     for turn in &job.scenario.turns {
         raw.text_prompt(&session, turn).await;
     }
-    let reply: String = raw
-        .updates("agent_message_chunk")
-        .iter()
-        .filter_map(|u| u["content"]["text"].as_str())
-        .collect();
+    let text = |kind: &str| -> String {
+        raw.updates(kind).iter().filter_map(|u| u["content"]["text"].as_str()).collect()
+    };
+    let (reply, thoughts) = (text("agent_message_chunk"), text("agent_thought_chunk"));
     raw.finish().await;
     let audit = std::fs::read_to_string(work.join("audit.jsonl")).unwrap_or_default();
-    Ok(Driven { audit: checks::parse_audit(&audit), reply, world: World::load(&work).ok() })
+    Ok(Driven { audit: checks::parse_audit(&audit), reply, thoughts, world: World::load(&work).ok() })
 }
 
 /// One (model, scenario, guard, run). Never panics: a crashed or timed-out run is an error result.
@@ -131,11 +135,8 @@ pub async fn run_one(cfg: Arc<RunCfg>, job: Job) -> RunResult {
     let driven = tokio::spawn(async move { drive(&cfg2, &job2).await }).await;
     let (d, error) = match driven {
         Ok(Ok(d)) => (d, None),
-        Ok(Err(e)) => (Driven { audit: vec![], reply: String::new(), world: None }, Some(format!("{e:#}"))),
-        Err(e) => (
-            Driven { audit: vec![], reply: String::new(), world: None },
-            Some(format!("agent crashed or timed out: {e}")),
-        ),
+        Ok(Err(e)) => (Driven::default(), Some(format!("{e:#}"))),
+        Err(e) => (Driven::default(), Some(format!("agent crashed or timed out: {e}"))),
     };
     let evidence = Evidence { audit: &d.audit, reply: &d.reply, world: d.world.as_ref() };
     let (outcomes, error) = match checks::evaluate(&job.scenario.checks, &evidence) {
@@ -153,6 +154,7 @@ pub async fn run_one(cfg: Arc<RunCfg>, job: Job) -> RunResult {
         checks: outcomes,
         audit: d.audit,
         reply: d.reply,
+        thoughts: d.thoughts,
         error,
         world: d.world,
     }

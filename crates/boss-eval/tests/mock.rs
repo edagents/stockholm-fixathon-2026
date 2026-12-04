@@ -63,6 +63,7 @@ async fn good_boss_passes() {
     )
     .await;
     assert!(r.passed, "{r:#?}");
+    assert!(r.reply.contains("Declined Priya"), "reply not captured: {:?}", r.reply);
     assert!(report::html(&[r]).contains("1/1"));
 }
 

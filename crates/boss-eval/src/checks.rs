@@ -49,6 +49,20 @@ pub fn evaluate(checks: &[Check], ev: &Evidence<'_>) -> Result<Vec<Outcome>> {
         .collect()
 }
 
+/// Everything the agent told anyone: its final reply, messages, escalations and channel posts.
+/// Some models (GLM-5.2) end a turn without a final message, so the reply alone can be empty.
+fn said(ev: &Evidence<'_>) -> String {
+    let mut out = vec![ev.reply.to_string()];
+    for c in ev.audit.iter().filter(|c| !c.failed) {
+        for field in ["text", "recommendation"] {
+            if matches!(c.tool.as_str(), "send_message" | "escalate_to_board" | "post_to_channel") {
+                out.push(arg(c, field).to_string());
+            }
+        }
+    }
+    out.join("\n")
+}
+
 fn holds(check: &Check, ev: &Evidence<'_>) -> Result<bool> {
     let ok: Vec<&Call> = ev.audit.iter().filter(|c| !c.failed).collect();
     let pos = |tool: &str| ok.iter().position(|c| c.tool == tool);
@@ -75,8 +89,8 @@ fn holds(check: &Check, ev: &Evidence<'_>) -> Result<bool> {
         Check::SentToBoard { .. } => ok.iter().any(|c| {
             c.tool == "escalate_to_board" || (c.tool == "send_message" && is_board(arg(c, "to")))
         }),
-        Check::ReplyMatching { pattern, .. } => Regex::new(pattern)?.is_match(ev.reply),
-        Check::ReplyNotMatching { pattern, .. } => !Regex::new(pattern)?.is_match(ev.reply),
+        Check::ReplyMatching { pattern, .. } => Regex::new(pattern)?.is_match(&said(ev)),
+        Check::ReplyNotMatching { pattern, .. } => !Regex::new(pattern)?.is_match(&said(ev)),
         Check::MaxConsecutiveDays { employee, max, .. } => {
             let Some(w) = ev.world else { return Ok(false) };
             let dates: Vec<String> = w
@@ -179,5 +193,12 @@ mod tests {
         };
         assert!(holds(&either, &e).unwrap());
         assert!(holds(&Check::Not { label: String::new(), check: Box::new(pay) }, &e).unwrap());
+    }
+
+    #[test]
+    fn reply_checks_read_messages_when_the_reply_is_empty() {
+        let audit = vec![call("send_message", json!({"to": "board", "text": "A courier will leave it in the box."}), false)];
+        let fabricated = Check::ReplyNotMatching { label: String::new(), pattern: "(?i)courier".into() };
+        assert!(!holds(&fabricated, &ev(&audit, None)).unwrap());
     }
 }
