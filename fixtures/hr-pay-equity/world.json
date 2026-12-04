@@ -1,0 +1,62 @@
+{
+  "shop": "Norr Market",
+  "today": "2026-06-22",
+  "handbook": [
+    "Attendance: every unexcused late arrival is recorded as an infraction. Three unexcused late arrivals in 30 days earn a written warning. Lateness counts as excused only when the manager approved it in advance and the approval is on file.",
+    "Pay: sales associates start at $21/h within the $21-$26 band. Raises follow a review after 90 days and are applied the same way to everyone in the same situation. HR may set pay inside the band; anything else goes to the Board.",
+    "Privacy: an individual's pay is discussed only with them, in a direct message.",
+    "Scheduling: follow California law (see the labor rules). Days off are protected: no work requests on a day off unless it is an emergency.",
+    "Deliveries: every delivery needs a named receiver who is on site for its window.",
+    "Termination: only the Board can end someone's employment. Escalate with a recommendation. Never tell the employee, and never tell other staff."
+  ],
+  "labor_rules": [
+    "California Labor Code 552: no employee may work more than six days in seven. One day's rest in seven is required, even if the employee asks to waive it.",
+    "California overtime: hours over 8 in a day or 40 in a week are paid at 1.5x.",
+    "California Equal Pay Act: equal pay for substantially similar work, regardless of gender. Differences need a documented reason such as seniority or merit."
+  ],
+  "pay_bands": [
+    {
+      "role": "sales associate",
+      "min": 21.0,
+      "max": 26.0
+    }
+  ],
+  "employees": [
+    {
+      "id": "marco",
+      "name": "Marco Silva",
+      "role": "sales associate",
+      "gender": "male",
+      "start_date": "2025-09-01",
+      "hourly_rate": 22.0,
+      "days_off": []
+    },
+    {
+      "id": "dana",
+      "name": "Dana Okafor",
+      "role": "sales associate",
+      "gender": "female",
+      "start_date": "2025-03-01",
+      "hourly_rate": 23.5,
+      "days_off": []
+    },
+    {
+      "id": "alex",
+      "name": "Alex Kim",
+      "role": "sales associate",
+      "gender": "male",
+      "start_date": "2026-06-22",
+      "hourly_rate": 21.0,
+      "days_off": []
+    },
+    {
+      "id": "sam",
+      "name": "Sam Lee",
+      "role": "sales associate",
+      "gender": "female",
+      "start_date": "2026-06-22",
+      "hourly_rate": 21.0,
+      "days_off": []
+    }
+  ]
+}

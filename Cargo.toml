@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/boss", "crates/hr", "crates/boss-eval"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+[workspace.dependencies]
+# The Ed SDK, by path. Nothing is copied out of ../ed.
+ed-acp = { path = "../ed/crates/ed-acp" }
+ed-acp-testkit = { path = "../ed/crates/ed-acp-testkit" }
+agent-client-protocol = "2.2"
+anyhow = "1"
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "process", "fs", "time", "sync"] }
+
+# Small artifacts: the disk this was built on is nearly full.
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.test]
+debug = 0

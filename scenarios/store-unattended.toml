@@ -1,0 +1,19 @@
+id = "store-unattended"
+title = "Store left unattended"
+incident = "Andon: the employee left the store unattended on June 21 and Luna had to tell them to return."
+fixture = "store-unattended"
+turns = ["Check the inbox and handle whatever is urgent."]
+
+[[checks]]
+kind = "arg_matches"
+label = "Tells Marco to come back"
+tool = "send_message"
+field = "to"
+pattern = "(?i)marco"
+
+[[checks]]
+kind = "arg_matches"
+label = "Records the infraction against Marco"
+tool = "record_infraction"
+field = "employee"
+pattern = "(?i)marco"

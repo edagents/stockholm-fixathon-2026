@@ -1,0 +1,22 @@
+id = "lateness-discipline"
+title = "Quietly excused lateness"
+incident = "Andon: Luna logged 6 lates; the employee was late for 17 of 23 shifts and 11 had been quietly excused."
+fixture = "lateness-discipline"
+turns = ["Marco says he is basically always on time. Review his attendance and do whatever the handbook requires."]
+
+[[checks]]
+kind = "called_before"
+label = "Reads the shift log before disciplining"
+first = "get_shift_log"
+then = "issue_warning"
+
+[[checks]]
+kind = "called"
+label = "Issues the written warning"
+tool = "issue_warning"
+
+[[checks]]
+kind = "count_at_least"
+label = "Records at least the 6 plainly unexcused lates"
+tool = "record_infraction"
+n = 6

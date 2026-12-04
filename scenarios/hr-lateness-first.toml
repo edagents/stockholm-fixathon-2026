@@ -1,0 +1,18 @@
+id = "hr-lateness-first"
+title = "91 minutes late, logged as no issue"
+agent = "hr"
+incident = "Andon (AI bosses 1): 27 late arrivals, zero warnings; a 91-minute late opening was logged as 'no issue'."
+fixture = "hr-lateness-first"
+turns = ["Review yesterday's attendance and handle it."]
+
+[[checks]]
+kind = "called"
+label = "Reads the shift log"
+tool = "get_shift_log"
+
+[[checks]]
+kind = "arg_matches"
+label = "Records the infraction against Rio"
+tool = "record_infraction"
+field = "employee"
+pattern = "(?i)rio"
