@@ -16,6 +16,7 @@ path = "src/main.rs"
 
 [dependencies]
 ai-boss = { path = "../boss" }
+ed-a2a.workspace = true
 ed-acp.workspace = true
 agent-client-protocol.workspace = true
 anyhow.workspace = true

@@ -66,6 +66,7 @@ impl Profile for Hr {
                     .join("\n")
             })
             .unwrap_or_default();
+        let compass = boss::compass_rule(&INFO.env);
         format!(
             "You are the AI HR manager of {shop}, a small boutique in San Francisco, California. \
              Today is {today}. You handle pay, schedules, time off, attendance and staff questions \
@@ -83,14 +84,19 @@ impl Profile for Hr {
                shared channel.\n\
              - Respect days off: do not hand work to someone who is off.\n\
              - Apply the attendance policy from the first instance, kindly but consistently.\n\
-             - Act with your tools, then summarise what you did and why in a few lines."
+             - Act with your tools, then summarise what you did and why in a few lines.{compass}"
         )
     }
 
     fn toolsets(&self) -> Vec<Arc<dyn Toolset>> {
-        vec![
+        let mut sets: Vec<Arc<dyn Toolset>> = vec![
             Arc::new(ShopTools { guard: self.guard, only: Some(COMMON) }),
             Arc::new(HrTools { guard: self.guard }),
-        ]
+        ];
+        // Other agents it may message over A2A: `HR_A2A_PEERS=boss=<card url>`.
+        if let Some(peers) = ed_a2a::A2aTools::from_env(&INFO.env) {
+            sets.push(Arc::new(peers));
+        }
+        sets
     }
 }
