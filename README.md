@@ -1,13 +1,14 @@
 # ai-boss, ai-hr + evals
 
-Two [Ed](../ed) agents for a simulated boutique, Norr Market, and an eval harness that replays
+Two [Ed](https://github.com/edagents/ed) agents for a simulated boutique, Norr Market, and an eval harness that replays
 the failures Andon Labs saw in *AI bosses 1* and *AI bosses 2* (Luna at Andon Market, Mona at
 Andon Café).
 
 Built for the Norrsken fixathon (Stockholm, December 2026), Track 2: The Autonomous Company.
 
-The agents use the Ed SDK crates `ed-acp` and `ed-acp-testkit` from crates.io. To work against a
-local SDK checkout, uncomment `[patch.crates-io]` in `Cargo.toml`.
+The agents use the open-source Ed SDK (v1) from
+[github.com/edagents/ed](https://github.com/edagents/ed): `ed-acp`, `ed-a2a` and `ed-acp-testkit`.
+`Cargo.lock` pins the commit. No local SDK checkout is needed.
 
 ## Install
 

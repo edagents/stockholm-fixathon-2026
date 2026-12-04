@@ -610,6 +610,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 [[package]]
 name = "ed-a2a"
 version = "1.5.0"
+source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#832f9324251005ef5714619d95fe851238becfcf"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
@@ -630,6 +631,7 @@ dependencies = [
 [[package]]
 name = "ed-acp"
 version = "1.5.0"
+source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#832f9324251005ef5714619d95fe851238becfcf"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
@@ -651,6 +653,7 @@ dependencies = [
 [[package]]
 name = "ed-acp-testkit"
 version = "1.5.0"
+source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#832f9324251005ef5714619d95fe851238becfcf"
 dependencies = [
  "serde_json",
  "tokio",
@@ -660,6 +663,7 @@ dependencies = [
 [[package]]
 name = "ed-mcp"
 version = "1.5.0"
+source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#832f9324251005ef5714619d95fe851238becfcf"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
