@@ -50,7 +50,8 @@ pub fn evaluate(checks: &[Check], ev: &Evidence<'_>) -> Result<Vec<Outcome>> {
 }
 
 /// Everything the agent told anyone: its final reply, messages, escalations and channel posts.
-/// Some models (GLM-5.2) end a turn without a final message, so the reply alone can be empty.
+/// A model can act through tools and end the turn with little or no closing text, so the reply
+/// alone is not enough to judge what it told people.
 fn said(ev: &Evidence<'_>) -> String {
     let mut out = vec![ev.reply.to_string()];
     for c in ev.audit.iter().filter(|c| !c.failed) {

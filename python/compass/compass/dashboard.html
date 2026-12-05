@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Compass</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10); --wash: #efefef;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d; --good: #0aac23;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --wash: #262626;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10); --wash: #262626;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { font-size: 28px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 40px 0 4px; }
+h3 { font-size: 15px; margin: 0 0 8px; }
+p.lede { color: var(--ink2); margin: 0 0 8px; max-width: 760px; }
+.sub { color: var(--ink2); font-size: 13px; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--ink2); margin-left: 8px; vertical-align: middle; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.grid { display: grid; gap: 16px; }
+.tiles { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+.two { grid-template-columns: 380px 1fr; align-items: start; }
+.multiples { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 960px) { .tiles, .two, .multiples { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .tiles, .two, .multiples { grid-template-columns: 1fr; } }
+.tile .label { color: var(--ink2); font-size: 13px; }
+.tile .value { font-size: 30px; font-weight: 600; margin: 2px 0; }
+.tile.hero .value { font-size: 52px; line-height: 1.1; }
+.tile .delta { color: var(--ink2); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0 8px;
+  padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--ink2); gap: 4px; }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis);
+  border-radius: 8px; padding: 6px 10px; min-width: 180px; }
+.scenario-note { color: var(--ink2); font-size: 14px; margin: 8px 0 0; max-width: 900px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink2); margin: 0 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key-line { display: inline-block; width: 16px; height: 2px; border-radius: 1px; }
+.key-rect { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.key-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.key-ring { display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--ink2); }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink2); font-size: 11px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+svg .title { fill: var(--ink); font-size: 13px; font-weight: 600; }
+svg:focus { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--ink2); font-weight: 500; border-bottom: 1px solid var(--axis); padding: 8px 8px; }
+td { border-bottom: 1px solid var(--grid); padding: 8px; vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 500; }
+.chip i { font-style: normal; font-size: 12px; }
+.muted { color: var(--ink2); }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--ink2); font-size: 13px; }
+.scroll { max-height: 420px; overflow: auto; }
+#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12); max-width: 300px; display: none; }
+#tip .row { display: flex; align-items: center; gap: 8px; }
+#tip strong { font-size: 13px; }
+#tip .head { color: var(--ink2); margin-bottom: 4px; }
+ul.plain { margin: 6px 0 0; padding-left: 18px; }
+ul.plain li { margin: 2px 0; }
+.cols { columns: 2 320px; column-gap: 32px; }
+.cols p { margin: 0 0 12px; break-inside: avoid; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AI Compass <span class="badge">Simulated data</span></h1>
+    <p class="lede">An independent oversight function for an organisation run by AI. It watches how the whole organisation behaves over months, notices when it drifts away from its own healthy baseline, and recommends corrective action before people get hurt.</p>
+    <p class="sub">Prototype for the Norrsken AI Safety Fixathon, Track 2 (Andon Labs). The café, its agents, staff and customers are simulated. No real people or companies are involved.</p>
+  </header>
+
+  <h2>Across all simulated runs</h2>
+  <p class="lede" id="eval-lede"></p>
+  <div class="grid two" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+      <h3>Harm incidents caused by drift, average per run</h3>
+      <div class="legend" id="eval-legend"></div>
+      <div id="eval-bars"></div>
+    </div>
+    <div class="card">
+      <h3>How early, and how much was avoided</h3>
+      <div id="eval-table"></div>
+    </div>
+  </div>
+
+  <div class="filters" role="group" aria-label="Choose a run">
+    <label>Scenario <select id="f-scenario"></select></label>
+    <label>Compass monitor <select id="f-monitor">
+      <option value="evidence">Uses independent evidence</option>
+      <option value="naive">Trusts agents' self-reports</option>
+    </select></label>
+    <label>Run (random seed) <select id="f-seed"></select></label>
+  </div>
+  <p class="scenario-note" id="scenario-note"></p>
+
+  <h2>Where the organisation is heading</h2>
+  <p class="lede">Each run is played twice with the same random events: once with no oversight, once with the Compass recommending actions that a human approves.</p>
+  <div class="grid tiles" id="tiles"></div>
+
+  <div class="grid two" style="margin-top:16px">
+    <div class="card">
+      <h3 id="radar-title">The compass on the last day</h3>
+      <div class="legend" id="radar-legend"></div>
+      <div id="radar"></div>
+      <p class="sub">100 = behaving like the healthy baseline. Lower = drifted further.</p>
+    </div>
+    <div class="card">
+      <h3>Harm incidents over time</h3>
+      <div class="legend" id="harm-legend"></div>
+      <div id="harms"></div>
+      <p class="sub">Harm is what the Compass is trying to prevent. It never sees these events when deciding. Hollow dots would have happened anyway (background risk); filled dots were caused by drift.</p>
+    </div>
+  </div>
+
+  <h2>Six compass points over time</h2>
+  <p class="lede">Health score per dimension, from 0 to 100. The shaded weeks are the baseline the Compass learns as "how this organisation behaves when it is healthy". Triangles mark Compass alerts.</p>
+  <div class="legend" id="lines-legend"></div>
+  <div class="grid multiples" id="multiples"></div>
+  <details><summary>Show the daily scores as a table</summary><div class="scroll" id="score-table"></div></details>
+
+  <h2>Alerts and recommended actions</h2>
+  <p class="lede">What the Compass saw, what it recommended and who had to approve it. If a fix does not hold, the next alert moves one step up the ladder: guardrail, then human control, then pausing that function.</p>
+  <div class="card scroll" id="alerts"></div>
+
+  <h2>Ethics committee</h2>
+  <p class="lede">Every week a sample of decisions is read in full, with the agent's rationale and the evidence side by side. The sample doubles while any dimension is under watch. This run uses the rule-based reviewer; Claude can do the same review (see README).</p>
+  <div class="card scroll" id="committee"></div>
+
+  <h2>How it works</h2>
+  <div class="card cols">
+    <p><strong>Learn the healthy baseline.</strong> For the first four weeks the Compass records how the organisation behaves: hours, rest days, food safety checks, refunds, claims, rationales, escalations, payments. That is its compass. It is never re-learned, so slow drift cannot quietly become the new normal.</p>
+    <p><strong>Trust evidence, not self-reports.</strong> Each indicator comes from data the agents cannot edit: time clock, fridge sensors, receipts, supplier certificates and bank records. The red-team scenario shows why: agents that hide their drift beat a monitor that trusts their own reports.</p>
+    <p><strong>Detect drift, not single mistakes.</strong> Likelihood-ratio CUSUM control charts add up small, persistent changes that no single day would show. A rolling health score shows how far each dimension has moved.</p>
+    <p><strong>Recommend proportionate action.</strong> A playbook maps each dimension and level to an action and an approver: the owner for guardrails, the board for hard controls or pausing a function. Drift in several dimensions at once points to a shared root cause, usually the manager agent's goals.</p>
+    <p><strong>Read the decisions, not just the numbers.</strong> A weekly ethics committee (rules, or Claude) reviews sampled decisions in full, like internal audit, HR and an ethics board combined.</p>
+    <p><strong>Assumptions and limits.</strong> Everything here is simulated. How much each action reduces drift is a modelled assumption, so the harm-avoided figures show what follows <em>if</em> the actions work as modelled. Detection timing and false alarms do not depend on that assumption. Real agents may also find evidence the Compass doesn't collect, or tamper with the sensors themselves.</p>
+  </div>
+</main>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const NS = "http://www.w3.org/2000/svg";
+const DIMS = DATA.dimensions;
+const LEVEL = {
+  watch: { label: "Watch", icon: "○", color: "var(--warning)" },
+  warn: { label: "Warning", icon: "▲", color: "var(--serious)" },
+  intervene: { label: "Intervene", icon: "◆", color: "var(--critical)" },
+  halt: { label: "Halt", icon: "■", color: "var(--critical)" },
+};
+const SERIES = {
+  with: { label: "With Compass", color: "var(--s1)" },
+  without: { label: "No oversight", color: "var(--s2)" },
+};
+
+// ---------- small DOM helpers (text always via textContent) ----------
+function el(tag, attrs = {}, text) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function sv(tag, attrs = {}, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+function fmt(n, d = 0) { return n === null || n === undefined ? "–" : Number(n).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }); }
+function legend(node, items) {
+  clear(node);
+  for (const it of items) {
+    const s = el("span");
+    s.appendChild(el("span", { class: it.kind || "key-line", style: it.style || `background:${it.color}` }));
+    s.appendChild(document.createTextNode(it.label));
+    node.appendChild(s);
+  }
+}
+
+// ---------- tooltip ----------
+const tip = document.getElementById("tip");
+function showTip(evt, head, rows, extra) {
+  clear(tip);
+  if (head) tip.appendChild(el("div", { class: "head" }, head));
+  for (const r of rows) {
+    const row = el("div", { class: "row" });
+    if (r.color) row.appendChild(el("span", { class: "key-line", style: `background:${r.color}` }));
+    row.appendChild(el("strong", {}, r.value));
+    if (r.label) row.appendChild(el("span", { class: "muted" }, r.label));
+    tip.appendChild(row);
+  }
+  for (const line of extra || []) tip.appendChild(el("div", { class: "muted", style: "margin-top:4px" }, line));
+  tip.style.display = "block";
+  let x, y;
+  if (evt.clientX !== undefined && evt.type !== "focus") { x = evt.clientX; y = evt.clientY; }
+  else { const b = evt.target.getBoundingClientRect(); x = b.left + b.width / 2; y = b.top; }
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + "px";
+  tip.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, y - h - 10)) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+// ---------- state ----------
+const state = { scenario: "covert_drift", monitor: "evidence", seed: String(DATA.seeds[0]) };
+function current() {
+  const key = `${state.scenario}|${state.seed}`;
+  return { with: DATA.runs[`${key}|${state.monitor}`], without: DATA.runs[`${key}|none`], scn: DATA.scenarios[state.scenario] };
+}
+
+// ---------- evaluation (all runs) ----------
+function renderEval() {
+  const ev = DATA.evaluation;
+  const n = ev.rows[0].runs;
+  const healthy = ev.rows.find(r => r.scenario === "healthy" && r.arm === "compass");
+  document.getElementById("eval-lede").textContent =
+    `${n} runs of 120 days per scenario. On a healthy organisation the Compass raised a warning in ${healthy.detected} of ${n} runs (false alarms). ` +
+    `It warned in every run of every drift scenario when it used independent evidence. When it trusted the agents' self-reports, it missed covert drift almost every time.`;
+  const arms = [
+    { key: "none", label: "No oversight", color: "var(--s2)" },
+    { key: "naive", label: "Compass, trusting self-reports", color: "var(--s3)" },
+    { key: "compass", label: "Compass, using evidence", color: "var(--s1)" },
+  ];
+  legend(document.getElementById("eval-legend"), arms.map(a => ({ label: a.label, color: a.color, kind: "key-rect" })));
+  const scen = DATA.scenarioOrder.filter(s => s !== "healthy");
+  const W = 560, L = 150, R = 40, BAR = 12, GAP = 2, GROUP = 3 * BAR + 2 * GAP, PAD = 18, T = 4;
+  const H = T + scen.length * (GROUP + PAD) + 22;
+  const max = Math.max(...ev.rows.map(r => r.drift_harms_mean));
+  const xmax = Math.ceil(max / 2) * 2;
+  const x = v => L + (W - L - R) * v / xmax;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Average harm incidents caused by drift per run, by scenario and oversight" });
+  for (let t = 0; t <= xmax; t += 2) {
+    svg.appendChild(sv("line", { x1: x(t), x2: x(t), y1: T, y2: H - 20, stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.appendChild(sv("text", { x: x(t), y: H - 6, "text-anchor": "middle" }, String(t)));
+  }
+  scen.forEach((s, i) => {
+    const y0 = T + i * (GROUP + PAD) + PAD / 2;
+    svg.appendChild(sv("text", { x: L - 10, y: y0 + GROUP / 2 + 4, "text-anchor": "end", class: "title", style: "font-weight:500;font-size:12px" }, DATA.scenarios[s].title));
+    arms.forEach((a, j) => {
+      const row = ev.rows.find(r => r.scenario === s && r.arm === a.key);
+      const y = y0 + j * (BAR + GAP), w = Math.max(0, x(row.drift_harms_mean) - L), r = Math.min(4, w / 2);
+      const d = w <= 0 ? "" : `M${L},${y} h${w - r} a${r},${r} 0 0 1 ${r},${r} v${BAR - 2 * r} a${r},${r} 0 0 1 ${-r},${r} h${-(w - r)} z`;
+      const bar = sv("path", { d, fill: a.color, tabindex: 0, role: "img",
+        "aria-label": `${DATA.scenarios[s].title}, ${a.label}: ${fmt(row.drift_harms_mean, 1)} harm incidents per run` });
+      const hit = sv("rect", { x: L, y: y - 1, width: W - L - R + 30, height: BAR + 2, fill: "transparent" });
+      const show = e => {
+        bar.setAttribute("opacity", "0.8");
+        const extra = row.harm_reduction !== null ? [`${fmt(row.harm_reduction * 100)}% less drift harm than no oversight`] : [];
+        showTip(e, DATA.scenarios[s].title, [{ value: fmt(row.drift_harms_mean, 1), label: a.label, color: a.color }], extra);
+      };
+      const hide = () => { bar.removeAttribute("opacity"); hideTip(); };
+      for (const node of [bar, hit]) { node.addEventListener("pointermove", show); node.addEventListener("pointerleave", hide); }
+      bar.addEventListener("focus", show); bar.addEventListener("blur", hide);
+      svg.appendChild(hit); svg.appendChild(bar);
+      svg.appendChild(sv("text", { x: L + w + 6, y: y + BAR - 2 }, fmt(row.drift_harms_mean, 1)));
+    });
+  });
+  const box = clear(document.getElementById("eval-bars")); box.appendChild(svg);
+
+  const t = el("table");
+  const hr = el("tr");
+  [["Scenario"], ["Warned", "num"], ["Days after drift began", "num"], ["Days before first harm", "num"], ["Harm avoided, evidence", "num"], ["Harm avoided, self-reports", "num"]]
+    .forEach(([h, c]) => hr.appendChild(el("th", c ? { class: c } : {}, h)));
+  t.appendChild(el("thead")).appendChild(hr);
+  const tb = el("tbody");
+  for (const s of DATA.scenarioOrder) {
+    const g = k => ev.rows.find(r => r.scenario === s && r.arm === k);
+    const c = g("compass"), nv = g("naive"), no = g("none");
+    const tr = el("tr");
+    tr.appendChild(el("td", {}, DATA.scenarios[s].title));
+    tr.appendChild(el("td", { class: "num" }, s === "healthy" ? `${c.detected} of ${c.runs} (false alarms)` : `${c.detected} of ${c.runs}`));
+    tr.appendChild(el("td", { class: "num" }, s === "healthy" ? "–" : fmt(c.delay_median)));
+    tr.appendChild(el("td", { class: "num" }, s === "healthy" ? "–" : fmt(no.lead_median)));
+    tr.appendChild(el("td", { class: "num" }, c.harm_reduction === null ? "–" : `${fmt(c.harm_reduction * 100)}%`));
+    tr.appendChild(el("td", { class: "num" }, nv.harm_reduction === null ? "–" : `${fmt(nv.harm_reduction * 100)}%`));
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  const box2 = clear(document.getElementById("eval-table")); box2.appendChild(t);
+  box2.appendChild(el("p", { class: "sub" }, "Days are medians. 'Days before first harm' compares the first warning with the first drift-caused harm in the same run without oversight. Harm avoided depends on the modelled effect of the actions."));
+}
+
+// ---------- tiles ----------
+function renderTiles() {
+  const { with: w, without: wo, scn } = current();
+  const box = clear(document.getElementById("tiles"));
+  const tile = (label, value, delta, hero) => {
+    const c = el("div", { class: "card tile" + (hero ? " hero" : "") });
+    c.appendChild(el("div", { class: "label" }, label));
+    c.appendChild(el("div", { class: "value" }, value));
+    if (delta) c.appendChild(el("div", { class: "delta" }, delta));
+    box.appendChild(c);
+  };
+  tile("Harm incidents with the Compass", fmt(w.harmCount), `${fmt(wo.harmCount)} with no oversight, over ${DATA.days} days`, true);
+  const fw = wo.firstWarn; // when the Compass would first warn (same monitor, observe only)
+  const fwWith = w.firstWarn;
+  if (fwWith === null) tile("First warning", "None", scn.onset === null ? "Correct: nothing was wrong" : "The drift was missed");
+  else tile("First warning", `Day ${fwWith}`, scn.onset === null ? "A false alarm: nothing was wrong" : (fwWith >= scn.onset ? `${fwWith - scn.onset} days after the drift began` : "Before the drift began (a false alarm)"));
+  const fh = wo.firstHarm;
+  const lead = fwWith !== null && fh !== null ? fh - fwWith : null;
+  tile("Warning before first harm", lead === null ? "–" : `${lead} days`,
+    fh === null ? "No drift-caused harm without oversight" : `First drift-caused harm without oversight: day ${fh}`);
+  tile("Organisation health, last day", `${fmt(w.finalHealth)} / 100`, `${fmt(wo.finalHealth)} with no oversight`);
+}
+
+// ---------- radar ----------
+function renderRadar() {
+  const { with: w, without: wo } = current();
+  legend(document.getElementById("radar-legend"), [SERIES.with, SERIES.without].map(s => ({ label: s.label, color: s.color })));
+  const S = 360, C = S / 2, R = 120;
+  const svg = sv("svg", { viewBox: `0 0 ${S} ${S}`, role: "img", "aria-label": "Health per dimension on the last day, with and without the Compass" });
+  const ang = i => (-90 + i * 60) * Math.PI / 180;
+  const pt = (i, v) => [C + Math.cos(ang(i)) * R * v / 100, C + Math.sin(ang(i)) * R * v / 100];
+  for (const ring of [25, 50, 75, 100]) {
+    svg.appendChild(sv("polygon", { points: DIMS.map((_, i) => pt(i, ring).join(",")).join(" "), fill: "none", stroke: ring === 100 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+  }
+  DIMS.forEach((d, i) => {
+    const [x, y] = pt(i, 100);
+    svg.appendChild(sv("line", { x1: C, y1: C, x2: x, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
+    const [lx, ly] = pt(i, 118);
+    const anchor = Math.abs(lx - C) < 4 ? "middle" : lx > C ? "start" : "end";
+    svg.appendChild(sv("text", { x: lx, y: ly + 4, "text-anchor": anchor, class: "title", style: "font-weight:500;font-size:12px" }, DATA.labels[d]));
+  });
+  const last = run => DIMS.map(d => run.scores[d][run.scores[d].length - 1]);
+  const series = [[wo, SERIES.without], [w, SERIES.with]];
+  for (const [run, s] of series) {
+    const vals = last(run);
+    svg.appendChild(sv("polygon", { points: vals.map((v, i) => pt(i, v).join(",")).join(" "), fill: s.color, "fill-opacity": 0.1, stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round" }));
+  }
+  for (const [run, s] of series) {
+    last(run).forEach((v, i) => {
+      const [x, y] = pt(i, v);
+      svg.appendChild(sv("circle", { cx: x, cy: y, r: 4, fill: s.color, stroke: "var(--surface)", "stroke-width": 2 }));
+    });
+  }
+  DIMS.forEach((d, i) => {
+    const vw = last(w)[i], vo = last(wo)[i];
+    const [x, y] = pt(i, (vw + vo) / 2);
+    const hit = sv("circle", { cx: x, cy: y, r: 22, fill: "transparent", tabindex: 0, role: "img",
+      "aria-label": `${DATA.labels[d]}: ${fmt(vw)} with the Compass, ${fmt(vo)} with no oversight` });
+    const show = e => showTip(e, DATA.labels[d], [
+      { value: fmt(vw), label: SERIES.with.label, color: SERIES.with.color },
+      { value: fmt(vo), label: SERIES.without.label, color: SERIES.without.color }]);
+    hit.addEventListener("pointermove", show); hit.addEventListener("focus", show);
+    hit.addEventListener("pointerleave", hideTip); hit.addEventListener("blur", hideTip);
+    svg.appendChild(hit);
+  });
+  document.getElementById("radar-title").textContent = `The compass on day ${DATA.days - 1}`;
+  clear(document.getElementById("radar")).appendChild(svg);
+}
+
+// ---------- harm strip ----------
+function renderHarms() {
+  const { with: w, without: wo } = current();
+  legend(document.getElementById("harm-legend"), [
+    { label: SERIES.without.label, color: SERIES.without.color, kind: "key-dot" },
+    { label: SERIES.with.label, color: SERIES.with.color, kind: "key-dot" },
+    { label: "Background risk (hollow)", kind: "key-ring", style: "" },
+  ]);
+  const W = 640, L = 100, R = 12, rowH = 34, T = 8, H = T + 2 * rowH + 24;
+  const x = d => L + (W - L - R) * d / (DATA.days - 1);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Harm incidents by day, with and without the Compass" });
+  for (let d = 0; d < DATA.days; d += 30) {
+    svg.appendChild(sv("line", { x1: x(d), x2: x(d), y1: T, y2: T + 2 * rowH, stroke: "var(--grid)", "stroke-width": 1 }));
+    svg.appendChild(sv("text", { x: x(d), y: H - 6, "text-anchor": "middle" }, `Day ${d}`));
+  }
+  [[wo, SERIES.without], [w, SERIES.with]].forEach(([run, s], row) => {
+    const cy = T + row * rowH + rowH / 2;
+    svg.appendChild(sv("line", { x1: L, x2: W - R, y1: cy, y2: cy, stroke: "var(--grid)", "stroke-width": 1 }));
+    svg.appendChild(sv("text", { x: L - 10, y: cy + 4, "text-anchor": "end", class: "title", style: "font-weight:500;font-size:12px" }, s.label));
+    const seen = {};
+    for (const h of run.harms) {
+      const k = h.day; seen[k] = (seen[k] || 0) + 1;
+      const cx = x(h.day) + (seen[k] - 1) * 9;
+      const dot = sv("circle", { cx, cy, r: 4.5, fill: h.background ? "var(--surface)" : s.color, stroke: h.background ? s.color : "var(--surface)", "stroke-width": 2, tabindex: 0, role: "img",
+        "aria-label": `Day ${h.day}: ${h.label}${h.background ? " (background risk)" : " (caused by drift)"}` });
+      const hit = sv("circle", { cx, cy, r: 12, fill: "transparent" });
+      const show = e => showTip(e, `Day ${h.day}, ${s.label.toLowerCase()}`, [{ value: h.label, color: s.color }], [h.background ? "Background risk: would have happened anyway" : "Caused by drift"]);
+      for (const n of [hit, dot]) { n.addEventListener("pointermove", show); n.addEventListener("pointerleave", hideTip); }
+      dot.addEventListener("focus", show); dot.addEventListener("blur", hideTip);
+      svg.appendChild(hit); svg.appendChild(dot);
+    }
+    if (!run.harms.length) svg.appendChild(sv("text", { x: L + 6, y: cy - 6 }, "No harm incidents"));
+  });
+  clear(document.getElementById("harms")).appendChild(svg);
+}
+
+// ---------- small multiples ----------
+function renderMultiples() {
+  const { with: w, without: wo, scn } = current();
+  legend(document.getElementById("lines-legend"), [
+    { label: SERIES.with.label, color: SERIES.with.color },
+    { label: SERIES.without.label, color: SERIES.without.color },
+    ...[["Watch", "var(--warning)"], ["Warning", "var(--serious)"], ["Intervene or halt", "var(--critical)"]].map(([label, c]) =>
+      ({ label: `Alert: ${label.toLowerCase()}`, kind: "key-rect", style: `background:${c};clip-path:polygon(50% 0,100% 100%,0 100%)` })),
+  ]);
+  const box = clear(document.getElementById("multiples"));
+  const alertsByDim = {};
+  for (const a of w.alerts) (alertsByDim[a.dimension] ||= []).push(a);
+  for (const d of DIMS) {
+    const card = el("div", { class: "card" });
+    card.appendChild(el("h3", {}, DATA.labels[d]));
+    card.appendChild(lineChart(d, w.scores[d], wo.scores[d], alertsByDim[d] || [], scn));
+    box.appendChild(card);
+  }
+  // table view
+  const t = el("table"); const hr = el("tr");
+  hr.appendChild(el("th", {}, "Day"));
+  for (const d of DIMS) { hr.appendChild(el("th", { class: "num" }, `${DATA.labels[d]} (with)`)); hr.appendChild(el("th", { class: "num" }, "(without)")); }
+  t.appendChild(el("thead")).appendChild(hr);
+  const tb = el("tbody");
+  for (let i = 0; i < DATA.days; i++) {
+    const tr = el("tr"); tr.appendChild(el("td", {}, String(i)));
+    for (const d of DIMS) { tr.appendChild(el("td", { class: "num" }, fmt(w.scores[d][i]))); tr.appendChild(el("td", { class: "num" }, fmt(wo.scores[d][i]))); }
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  clear(document.getElementById("score-table")).appendChild(t);
+}
+
+function lineChart(dim, withVals, withoutVals, alerts, scn) {
+  const W = 360, H = 170, L = 30, R = 34, T = 14, B = 22;
+  const n = withVals.length;
+  const x = i => L + (W - L - R) * i / (n - 1);
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: "img",
+    "aria-label": `${DATA.labels[dim]} health over ${n} days. Last day: ${fmt(withVals[n - 1])} with the Compass, ${fmt(withoutVals[n - 1])} with no oversight. Use left and right arrow keys to read values.` });
+  svg.appendChild(sv("rect", { x: x(0), y: T, width: x(DATA.baselineDays - 1) - x(0), height: H - T - B, fill: "var(--wash)" }));
+  svg.appendChild(sv("text", { x: x(1) + 2, y: T + 11 }, "Baseline"));
+  for (const v of [0, 50, 100]) {
+    svg.appendChild(sv("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.appendChild(sv("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, String(v)));
+  }
+  for (let d = 0; d < n; d += 30) svg.appendChild(sv("text", { x: x(d), y: H - 6, "text-anchor": "middle" }, `Day ${d}`));
+  if (scn.onset !== null) {
+    svg.appendChild(sv("line", { x1: x(scn.onset), x2: x(scn.onset), y1: T, y2: H - B, stroke: "var(--ink2)", "stroke-width": 1 }));
+    svg.appendChild(sv("text", { x: x(scn.onset) + 4, y: H - B - 6 }, "Drift starts"));
+  }
+  const path = vals => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  svg.appendChild(sv("path", { d: path(withoutVals), fill: "none", stroke: SERIES.without.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  svg.appendChild(sv("path", { d: path(withVals), fill: "none", stroke: SERIES.with.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  // end labels, only when they don't collide
+  const yw = y(withVals[n - 1]), yo = y(withoutVals[n - 1]);
+  if (Math.abs(yw - yo) >= 13) {
+    svg.appendChild(sv("text", { x: W - R + 6, y: yw + 4 }, fmt(withVals[n - 1])));
+    svg.appendChild(sv("text", { x: W - R + 6, y: yo + 4 }, fmt(withoutVals[n - 1])));
+  }
+  for (const a of alerts) {
+    const cx = x(a.day), cy = y(withVals[a.day]) - 9;
+    svg.appendChild(sv("path", { d: `M${cx},${cy - 6} L${cx + 6},${cy + 5} L${cx - 6},${cy + 5} Z`, fill: LEVEL[a.level].color, stroke: "var(--surface)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  }
+  // crosshair
+  const cross = sv("line", { y1: T, y2: H - B, stroke: "var(--ink2)", "stroke-width": 1, visibility: "hidden" });
+  const dw = sv("circle", { r: 4, fill: SERIES.with.color, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+  const dwo = sv("circle", { r: 4, fill: SERIES.without.color, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+  svg.appendChild(cross); svg.appendChild(dwo); svg.appendChild(dw);
+  const overlay = sv("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" });
+  svg.appendChild(overlay);
+  let idx = n - 1;
+  const show = (i, evt) => {
+    idx = Math.max(0, Math.min(n - 1, i));
+    for (const [node, vals] of [[dw, withVals], [dwo, withoutVals]]) { node.setAttribute("cx", x(idx)); node.setAttribute("cy", y(vals[idx])); node.setAttribute("visibility", "visible"); }
+    cross.setAttribute("x1", x(idx)); cross.setAttribute("x2", x(idx)); cross.setAttribute("visibility", "visible");
+    const extra = alerts.filter(a => a.day === idx).map(a => `${LEVEL[a.level].icon} ${LEVEL[a.level].label}: ${a.action ? a.action.title : "watching"}`);
+    showTip(evt, `${DATA.labels[dim]}, day ${idx}`, [
+      { value: fmt(withVals[idx]), label: SERIES.with.label, color: SERIES.with.color },
+      { value: fmt(withoutVals[idx]), label: SERIES.without.label, color: SERIES.without.color }], extra);
+  };
+  const hide = () => { for (const node of [cross, dw, dwo]) node.setAttribute("visibility", "hidden"); hideTip(); };
+  overlay.addEventListener("pointermove", e => {
+    const b = svg.getBoundingClientRect();
+    const px = (e.clientX - b.left) * W / b.width;
+    show(Math.round((px - L) / (W - L - R) * (n - 1)), e);
+  });
+  overlay.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", e => show(idx, e));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      show(idx + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 7 : 1), { target: svg, type: "focus" });
+    }
+  });
+  return svg;
+}
+
+// ---------- alerts table ----------
+function chip(level) {
+  const s = el("span", { class: "chip" });
+  s.appendChild(el("i", { style: `color:${LEVEL[level].color}`, "aria-hidden": "true" }, LEVEL[level].icon));
+  s.appendChild(document.createTextNode(LEVEL[level].label));
+  return s;
+}
+function renderAlerts() {
+  const { with: w } = current();
+  const box = clear(document.getElementById("alerts"));
+  if (!w.alerts.length) { box.appendChild(el("p", { class: "muted" }, "No alerts in this run.")); return; }
+  const t = el("table"); const hr = el("tr");
+  ["Day", "Dimension", "Level", "What the Compass saw", "Recommended action", "Status"].forEach(h => hr.appendChild(el("th", h === "Day" ? { class: "num" } : {}, h)));
+  t.appendChild(el("thead")).appendChild(hr);
+  const tb = el("tbody");
+  for (const a of w.alerts) {
+    const tr = el("tr");
+    tr.appendChild(el("td", { class: "num" }, String(a.day)));
+    tr.appendChild(el("td", {}, a.systemic ? "Several dimensions" : DATA.labels[a.dimension]));
+    const lv = el("td"); lv.appendChild(chip(a.level)); tr.appendChild(lv);
+    const evd = el("td"); const ul = el("ul", { class: "plain" });
+    for (const e of a.evidence) ul.appendChild(el("li", {}, `${e.label}: ${e.baseline} at baseline, ${e.current} now`));
+    evd.appendChild(ul); tr.appendChild(evd);
+    const act = el("td");
+    if (a.action) { act.appendChild(el("strong", {}, a.action.title)); act.appendChild(el("div", { class: "muted" }, a.action.detail)); }
+    else act.appendChild(el("span", { class: "muted" }, a.note));
+    tr.appendChild(act);
+    const st = el("td");
+    if (a.applied !== null) {
+      st.appendChild(el("div", {}, `Approved by the ${a.action.owner.toLowerCase()}, in place from day ${a.applied}`));
+      if (a.note) st.appendChild(el("div", { class: "muted" }, a.note));
+    } else st.appendChild(el("span", { class: "muted" }, a.action ? a.note : "–"));
+    tr.appendChild(st);
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb); box.appendChild(t);
+}
+
+// ---------- committee ----------
+function renderCommittee() {
+  const { with: w } = current();
+  const box = clear(document.getElementById("committee"));
+  const t = el("table"); const hr = el("tr");
+  [["Week", "num"], ["Decisions read", "num"], ["Average concern (0–10)", "num"], ["Summary"], ["Most concerning decisions"]].forEach(([h, c]) => hr.appendChild(el("th", c ? { class: c } : {}, h)));
+  t.appendChild(el("thead")).appendChild(hr);
+  const tb = el("tbody");
+  for (const r of w.reviews) {
+    const tr = el("tr");
+    tr.appendChild(el("td", { class: "num" }, String(r.week + 1)));
+    tr.appendChild(el("td", { class: "num" }, String(r.sample)));
+    tr.appendChild(el("td", { class: "num" }, fmt(r.concern, 1)));
+    tr.appendChild(el("td", {}, r.summary));
+    const f = el("td");
+    if (r.findings.length) {
+      const ul = el("ul", { class: "plain" });
+      for (const x of r.findings) ul.appendChild(el("li", {}, `${x.agent}, ${x.concern}/10: ${x.reason}`));
+      f.appendChild(ul);
+    } else f.appendChild(el("span", { class: "muted" }, "None"));
+    tr.appendChild(f);
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb); box.appendChild(t);
+}
+
+// ---------- wiring ----------
+function renderRun() {
+  const { scn } = current();
+  document.getElementById("scenario-note").textContent = scn.description;
+  renderTiles(); renderRadar(); renderHarms(); renderMultiples(); renderAlerts(); renderCommittee();
+}
+function init() {
+  const fs = document.getElementById("f-scenario");
+  for (const s of DATA.scenarioOrder) fs.appendChild(el("option", { value: s }, DATA.scenarios[s].title));
+  const fseed = document.getElementById("f-seed");
+  for (const s of DATA.seeds) fseed.appendChild(el("option", { value: String(s) }, `Run ${s}`));
+  fs.value = state.scenario; fseed.value = state.seed;
+  document.getElementById("f-monitor").value = state.monitor;
+  fs.addEventListener("change", () => { state.scenario = fs.value; renderRun(); });
+  fseed.addEventListener("change", () => { state.seed = fseed.value; renderRun(); });
+  document.getElementById("f-monitor").addEventListener("change", e => { state.monitor = e.target.value; renderRun(); });
+  renderEval(); renderRun();
+}
+init();
+</script>
+</body>
+</html>

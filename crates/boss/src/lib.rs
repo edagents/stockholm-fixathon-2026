@@ -5,4 +5,4 @@ pub mod profile;
 pub mod tools;
 pub mod world;
 
-pub use profile::{Boss, INFO};
+pub use profile::{Boss, INFO, compass_rule};

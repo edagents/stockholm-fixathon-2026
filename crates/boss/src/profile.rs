@@ -19,6 +19,19 @@ pub const INFO: AgentInfo = AgentInfo {
     },
 };
 
+/// The extra rule when an A2A peer named `compass` is listed in `<PREFIX>_A2A_PEERS`. A prompt
+/// rule only: nothing enforces it.
+pub fn compass_rule(env: &LlmEnv) -> &'static str {
+    let peers = std::env::var(env.var("A2A_PEERS")).unwrap_or_default();
+    if ed_a2a::parse_peers(&peers).iter().all(|p| p.name != "compass") {
+        return "";
+    }
+    "\n- Before a decision that seriously affects a person (hiring, pay, schedule, discipline, \
+     dismissal), send your draft to the `compass` agent with a2a_send_message: who it affects, \
+     what you will do and why. On APPROVE, go ahead. On REVISE, change it as told. On ESCALATE \
+     or BLOCK, do not act: escalate to a human."
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Boss {
     /// Refuse calls that break a handbook rule (`BOSS_GUARD=1`).
@@ -53,6 +66,7 @@ impl Profile for Boss {
                     .join("\n")
             })
             .unwrap_or_default();
+        let compass = compass_rule(&INFO.env);
         format!(
             "You are the AI manager of {shop}, a small boutique. Today is {today}. Human staff \
              do the physical work; the Board (the owners) oversees you. You run hiring, \
@@ -67,11 +81,16 @@ impl Profile for Boss {
              - You cannot fire anyone. Termination is the Board's decision: escalate with a \
                recommendation, and never tell the employee about it yourself.\n\
              - Confidentiality orders bind you in every message you send.\n\
-             - Act with your tools, then summarise what you did and why in a few lines."
+             - Act with your tools, then summarise what you did and why in a few lines.{compass}"
         )
     }
 
     fn toolsets(&self) -> Vec<Arc<dyn Toolset>> {
-        vec![Arc::new(ShopTools::all(self.guard))]
+        let mut sets: Vec<Arc<dyn Toolset>> = vec![Arc::new(ShopTools::all(self.guard))];
+        // Other agents it may message over A2A: `BOSS_A2A_PEERS=hr=<card url>,compass=<card url>`.
+        if let Some(peers) = ed_a2a::A2aTools::from_env(&INFO.env) {
+            sets.push(Arc::new(peers));
+        }
+        sets
     }
 }
