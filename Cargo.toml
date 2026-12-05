@@ -9,11 +9,10 @@ rust-version = "1.94"
 publish = false
 
 [workspace.dependencies]
-# The Ed SDK (open source, v1), only from github.com/edagents/ed. The branch is PR #69 (ed-a2a and
-# the null-chunk fix); move to `development` once it merges.
-ed-acp = { git = "https://github.com/edagents/ed", branch = "feature/ed-a2a" }
-ed-a2a = { git = "https://github.com/edagents/ed", branch = "feature/ed-a2a" }
-ed-acp-testkit = { git = "https://github.com/edagents/ed", branch = "feature/ed-a2a" }
+# The Ed SDK (open source, v1), only from github.com/edagents/ed. Cargo.lock pins the commit.
+ed-acp = { git = "https://github.com/edagents/ed", branch = "development" }
+ed-a2a = { git = "https://github.com/edagents/ed", branch = "development" }
+ed-acp-testkit = { git = "https://github.com/edagents/ed", branch = "development" }
 agent-client-protocol = "2.2"
 anyhow = "1"
 async-trait = "0.1"

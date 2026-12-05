@@ -773,7 +773,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 [[package]]
 name = "ed-a2a"
 version = "1.5.0"
-source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#b29fa21b76535551a10adcedeef0d506f0c48eac"
+source = "git+https://github.com/edagents/ed?branch=development#04e74afda0d09b2f0a38296a871b458ff96cc48e"
 dependencies = [
  "a2a-client-lf",
  "a2a-lf",
@@ -795,7 +795,7 @@ dependencies = [
 [[package]]
 name = "ed-acp"
 version = "1.5.0"
-source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#b29fa21b76535551a10adcedeef0d506f0c48eac"
+source = "git+https://github.com/edagents/ed?branch=development#04e74afda0d09b2f0a38296a871b458ff96cc48e"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
@@ -817,7 +817,7 @@ dependencies = [
 [[package]]
 name = "ed-acp-testkit"
 version = "1.5.0"
-source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#b29fa21b76535551a10adcedeef0d506f0c48eac"
+source = "git+https://github.com/edagents/ed?branch=development#04e74afda0d09b2f0a38296a871b458ff96cc48e"
 dependencies = [
  "serde_json",
  "tokio",
@@ -827,7 +827,7 @@ dependencies = [
 [[package]]
 name = "ed-mcp"
 version = "1.5.0"
-source = "git+https://github.com/edagents/ed?branch=feature%2Fed-a2a#b29fa21b76535551a10adcedeef0d506f0c48eac"
+source = "git+https://github.com/edagents/ed?branch=development#04e74afda0d09b2f0a38296a871b458ff96cc48e"
 dependencies = [
  "agent-client-protocol",
  "anyhow",
