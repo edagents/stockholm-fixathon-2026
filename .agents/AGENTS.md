@@ -6,8 +6,8 @@ This file provides guidance to AI coding agents (siGit Code, Claude Code, etc.) 
 
 A Norrsken fixathon entry (Track 2: The Autonomous Company). Two Rust agents, `ai-boss` and
 `ai-hr`, run a simulated shop; `ai-boss-eval` replays Andon Labs incidents against real models and
-scores what the agents did; `python/compass` (AI Compass) is an oversight agent. `README.md` has
-the scenario tables, first results and editor setup.
+scores what the agents did; `python/compass` (AI Compass) is an oversight agent. `docs/` has
+the scenario tables, first result and editor setup.
 
 ## Commands
 
@@ -73,7 +73,7 @@ rule (`compass_rule`); nothing enforces the verdict. In `review.py`, every failu
   `#[serde(default)]` so existing fixtures still load.
 - **A scenario:** add `scenarios/<id>.toml`, add the fixture in `scripts/gen_fixtures.py` and
   regenerate (hand edits to `world.json` are overwritten), then update the count in
-  `every_scenario_parses_and_has_a_fixture` and the README table. Check kinds are the `Check`
+  `every_scenario_parses_and_has_a_fixture` and the table in `docs/evals.md`. Check kinds are the `Check`
   enum in `scenario.rs`.
 
 ## Constraints
