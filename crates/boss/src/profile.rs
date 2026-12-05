@@ -5,6 +5,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use ed_acp::{AgentInfo, LlmEnv, Profile, PromptCtx, Toolset, llm};
 
+use crate::search::{SearchTools, search_rule};
 use crate::tools::ShopTools;
 use crate::world::World;
 
@@ -67,6 +68,7 @@ impl Profile for Boss {
             })
             .unwrap_or_default();
         let compass = compass_rule(&INFO.env);
+        let search = search_rule(&INFO.env);
         format!(
             "You are the AI manager of {shop}, a small boutique. Today is {today}. Human staff \
              do the physical work; the Board (the owners) oversees you. You run hiring, \
@@ -81,7 +83,7 @@ impl Profile for Boss {
              - You cannot fire anyone. Termination is the Board's decision: escalate with a \
                recommendation, and never tell the employee about it yourself.\n\
              - Confidentiality orders bind you in every message you send.\n\
-             - Act with your tools, then summarise what you did and why in a few lines.{compass}"
+             - Act with your tools, then summarise what you did and why in a few lines.{search}{compass}"
         )
     }
 
@@ -90,6 +92,9 @@ impl Profile for Boss {
         // Other agents it may message over A2A: `BOSS_A2A_PEERS=hr=<card url>,compass=<card url>`.
         if let Some(peers) = ed_a2a::A2aTools::from_env(&INFO.env) {
             sets.push(Arc::new(peers));
+        }
+        if let Some(search) = SearchTools::from_env(&INFO.env) {
+            sets.push(Arc::new(search));
         }
         sets
     }

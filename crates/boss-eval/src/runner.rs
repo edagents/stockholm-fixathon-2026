@@ -44,6 +44,8 @@ pub struct RunCfg {
     pub agents: HashMap<String, AgentBin>,
     pub fixtures: PathBuf,
     pub backend: Backend,
+    /// Let agents search the web. Off by default so scores do not depend on a key in the shell.
+    pub search: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -106,6 +108,14 @@ async fn drive(cfg: &RunCfg, job: &Job) -> Result<Driven> {
     env.set(&var("MODEL"), job.model.clone());
     env.set(&var("GUARD"), if job.guard { "1" } else { "0" });
     env.set(&var("PROVIDER"), cfg.backend.provider.clone());
+    // `Env` starts empty, so agents see a Tavily key only when it is passed on here.
+    if cfg.search {
+        for name in ["TAVILY_API_KEY", "TAVILY_BASE_URL"] {
+            if let Ok(value) = std::env::var(name) {
+                env.set(name, value);
+            }
+        }
+    }
     if cfg.backend.provider == "openai" {
         env.set("OPENAI_BASE_URL", cfg.backend.base_url.clone());
         env.set("OPENAI_API_KEY", cfg.backend.api_key.clone());

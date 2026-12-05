@@ -34,6 +34,7 @@ async fn run(steps: Vec<Step>, scenario_id: &str, guard: bool) -> boss_eval::run
         agents: AgentBin::all(&build_agents()),
         fixtures: root().join("fixtures"),
         backend: Backend { provider: "onde".into(), base_url: url, api_key: TEST_KEY.into() },
+        search: false,
     });
     run_one(cfg, Job { model: MODEL.into(), scenario, guard, run: 1 }).await
 }
