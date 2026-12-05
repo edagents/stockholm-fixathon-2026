@@ -7,7 +7,7 @@ This file provides guidance to AI coding agents (siGit Code, Claude Code, etc.) 
 A Norrsken fixathon entry (Track 2: The Autonomous Company). Two Rust agents, `ai-boss` and
 `ai-hr`, run a simulated shop; `ai-boss-eval` replays Andon Labs incidents against real models and
 scores what the agents did; `python/compass` (AI Compass) is an oversight agent. `docs/` has
-the scenario tables, first result and editor setup.
+the scenario tables, first result, local setup and editor setup.
 
 ## Commands
 

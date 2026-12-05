@@ -39,14 +39,14 @@ open out/report.html
 ## Use it your way
 
 - **In evals.** `ai-boss-eval` scores 14 scenarios against real models. See [evals](docs/evals.md).
-- **In your editor.** `ai-boss --acp` and `ai-hr --acp` are ACP agents. See [editors](docs/editors.md).
+- **In your editor.** `ai-boss --acp` and `ai-hr --acp` are ACP agents. See [running](docs/running.md).
 - **Agent to agent.** Both serve A2A and can message each other and AI Compass. See [A2A](docs/a2a.md).
 
 ## Docs
 
-[Agents and guards](docs/agents.md), [evals](docs/evals.md), [editors](docs/editors.md),
-[A2A](docs/a2a.md), [AI Compass](python/compass/README.md). The index is
-[docs/README.md](docs/README.md).
+[Setup](docs/setup.md), [running](docs/running.md), [ACP clients](docs/acp-clients.md),
+[agents and guards](docs/agents.md), [evals](docs/evals.md), [A2A](docs/a2a.md),
+[AI Compass](python/compass/README.md). The index is [docs/README.md](docs/README.md).
 
 ## Contributing
 
