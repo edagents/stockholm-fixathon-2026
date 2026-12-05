@@ -61,6 +61,10 @@ Blocked and refused calls are audited with `failed: true`.
 Failed calls never count. "Said" includes messages, escalations and channel posts, not only the
 closing reply. The agent has 30 s of silence per read before the run is recorded as an error.
 
+**Web search is opt-in.** With `TAVILY_API_KEY` set, both agents add `crates/boss/src/search.rs`
+(`web_search`, `web_extract`). Evals pass the key to agents only with `--search`, so scores and tests
+stay offline.
+
 **Compass is advisory.** Listing a peer named `compass` in `<PREFIX>_A2A_PEERS` only adds a prompt
 rule (`compass_rule`); nothing enforces the verdict. In `review.py`, every failure must end in
 `escalate`, never approval. `python/compass` also holds a separate offline simulation

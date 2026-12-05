@@ -20,6 +20,10 @@ ed-acp.workspace = true
 agent-client-protocol.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["net", "io-util"] }

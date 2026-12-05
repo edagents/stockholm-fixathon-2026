@@ -7,10 +7,11 @@ use boss_eval::{report, scenario};
 const USAGE: &str = "\
 ai-boss-eval run --models a,b [--agents boss,hr] [--runs 3] [--guard off|on|both]
                  [--only id,id] [--out out] [--concurrency 4] [--target-dir target/debug]
-                 [--base-url URL]
+                 [--base-url URL] [--search]
 ai-boss-eval report out/results.json
 
 Environment: OPENAI_API_KEY, OPENAI_BASE_URL (e.g. the Nebius endpoint).
+--search lets agents use web search and needs TAVILY_API_KEY.
 ";
 
 fn flag(args: &[String], name: &str) -> Option<String> {
@@ -75,6 +76,11 @@ async fn run(args: &[String]) -> Result<()> {
         .or_else(|| std::env::var("OPENAI_BASE_URL").ok())
         .context("set OPENAI_BASE_URL or pass --base-url")?;
 
+    let search = args.iter().any(|a| a == "--search");
+    if search && std::env::var("TAVILY_API_KEY").map_or(true, |v| v.trim().is_empty()) {
+        bail!("--search needs TAVILY_API_KEY");
+    }
+
     let mut scenarios = scenario::load_all(&root().join("scenarios"))?;
     scenarios.retain(|s| agents_wanted.contains(&s.agent));
     if let Some(only) = &only {
@@ -98,6 +104,7 @@ async fn run(args: &[String]) -> Result<()> {
         agents,
         fixtures: root().join("fixtures"),
         backend: Backend { provider: "openai".into(), base_url, api_key },
+        search,
     };
     let results = run_all(cfg, jobs, concurrency).await;
     std::fs::create_dir_all(&out)?;

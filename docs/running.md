@@ -19,6 +19,7 @@ HR_PROVIDER=openai
 OPENAI_BASE_URL=https://api.tokenfactory.nebius.com/v1
 OPENAI_API_KEY=...
 HR_MODEL=zai-org/GLM-5.2
+# TAVILY_API_KEY=tvly-...   optional: web search
 ```
 
 | Variable | Effect |

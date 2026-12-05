@@ -2,6 +2,7 @@
 
 pub mod guard;
 pub mod profile;
+pub mod search;
 pub mod tools;
 pub mod world;
 
