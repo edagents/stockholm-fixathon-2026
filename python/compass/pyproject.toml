@@ -8,13 +8,17 @@ dependencies = []
 
 [project.optional-dependencies]
 llm = ["anthropic>=0.80"]
-a2a = ["a2a-sdk[http-server]>=1.4,<2", "uvicorn>=0.30"]
+a2a = ["edagents"]
 
 [project.scripts]
 compass = "compass.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "httpx>=0.27"]
+dev = ["pytest>=8"]
+
+# The Ed Python SDK. It is built from source, so installing the extra needs a Rust toolchain.
+[tool.uv.sources]
+edagents = { git = "https://github.com/edagents/ed", branch = "development", subdirectory = "sdk/python" }
 
 [build-system]
 requires = ["hatchling"]

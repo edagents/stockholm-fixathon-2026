@@ -4,14 +4,13 @@ The calling agent's message is its claim. Evidence is what Compass reads itself 
 shop's directory (`world.json`, `audit.jsonl`). Anything that stops a review from finishing
 ends in `escalate`: a failure must never read as approval.
 
-Standard library only. Talks to any OpenAI-compatible endpoint.
+Standard library only. The model is called by the Ed SDK (see `a2a_server.py`).
 """
 
 from __future__ import annotations
 
 import json
 import os
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,21 +39,13 @@ _SHAPE = """{"verdict": "approve", "summary": "one plain sentence for the owner"
 
 @dataclass
 class Config:
-    base_url: str
-    api_key: str
-    model: str
     world_dir: Path | None = None
     timeout: float = 120.0
 
     @classmethod
     def from_env(cls) -> "Config":
         world = os.environ.get("COMPASS_WORLD_DIR")
-        return cls(
-            base_url=os.environ.get("OPENAI_BASE_URL", ""),
-            api_key=os.environ.get("OPENAI_API_KEY", ""),
-            model=os.environ.get("COMPASS_MODEL", ""),
-            world_dir=Path(world) if world else None,
-        )
+        return cls(world_dir=Path(world) if world else None)
 
 
 def read_evidence(world_dir: Path | None) -> str:
@@ -98,31 +89,6 @@ Reply with only a JSON object of this shape:
 Rules: list at most 4, only those that matter here; status is "broken", "at risk" or "kept". Evidence: at most 3 checks that matter. escalation is null or {{"to": "Owner", "message": "what you ask the human", "options": ["Approve ...", "Decline ..."]}}."""
 
 
-def _complete(config: Config, system: str, user: str) -> str:
-    body = {
-        "model": config.model,
-        "stream": True,
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-    }
-    request = urllib.request.Request(
-        config.base_url.rstrip("/") + "/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {config.api_key}"},
-    )
-    text = []
-    with urllib.request.urlopen(request, timeout=config.timeout) as response:
-        for raw in response:
-            line = raw.decode("utf-8").strip()
-            if not line.startswith("data:"):
-                continue
-            data = line[5:].strip()
-            if data == "[DONE]":
-                break
-            for choice in json.loads(data).get("choices") or []:
-                text.append((choice.get("delta") or {}).get("content") or "")
-    return "".join(text)
-
-
 def parse_verdict(text: str) -> dict:
     """The JSON object in `text`, checked. Raises ValueError when it is not a usable verdict."""
     start, end = text.find("{"), text.rfind("}")
@@ -156,15 +122,17 @@ def unavailable(why: str) -> dict:
     }
 
 
-def review(draft: str, config: Config) -> dict:
-    """Review `draft`. Always returns a verdict."""
+def verdict_for(kind: str, draft: str, text: str) -> dict:
+    """The verdict on a finished turn. `kind` is "completed", "refused" or "failed", and `text`
+    is the model's answer or the error. Always returns a verdict."""
     if not draft.strip():
         return unavailable("the request was empty")
-    if not (config.base_url and config.api_key and config.model):
-        return unavailable("no model is configured")
+    if kind == "refused":
+        return unavailable("the model refused to answer")
+    if kind != "completed":
+        return unavailable(text[:200])
     try:
-        answer = _complete(config, system_prompt(read_evidence(config.world_dir)), draft)
-        return parse_verdict(answer)
+        return parse_verdict(text)
     except Exception as exc:  # any failure escalates
         return unavailable(f"{type(exc).__name__}: {exc}"[:200])
 
