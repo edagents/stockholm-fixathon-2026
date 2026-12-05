@@ -100,7 +100,10 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     except ImportError:
         print("The A2A server needs the optional dependency: uv sync --extra a2a", file=sys.stderr)
         return 2
-    serve(args.port)
+    try:
+        serve(args.port)
+    except KeyboardInterrupt:
+        pass
     return 0
 
 

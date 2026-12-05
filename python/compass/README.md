@@ -156,8 +156,14 @@ uv run --extra a2a compass serve         # http://127.0.0.1:9102/.well-known/age
 The caller's message is treated as its claim, and the evidence is what Compass reads from
 `COMPASS_WORLD_DIR`. The shop's agents write those files through their tools, so this is stronger
 than a self-report but not tamper-proof. If a review cannot finish (no model, an error, an
-unusable answer), the verdict is `escalate`. `COMPASS_A2A_TOKEN` requires a bearer token.
-The code is in `compass/review.py` and `compass/a2a_server.py`.
+unusable answer, no answer in 120 seconds), the verdict is `escalate`. `COMPASS_A2A_TOKEN`
+requires a bearer token.
+
+The agent loop, the model call and the A2A server come from the [Ed](https://github.com/edagents/ed)
+Python SDK, `edagents`, which `uv` builds from source: the `a2a` extra needs a Rust toolchain.
+Drafts that share an A2A `contextId` are one conversation, and Ed keeps its sessions on disk (set
+`COMPASS_DATA_DIR` to choose where). The code is in `compass/review.py` and
+`compass/a2a_server.py`.
 
 ## Scenarios
 

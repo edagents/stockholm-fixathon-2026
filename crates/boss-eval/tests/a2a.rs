@@ -159,7 +159,7 @@ async fn serve_compass(url: &str, work: &Path) -> (String, tokio::process::Child
     panic!("compass serve did not start");
 }
 
-/// The Rust client against the Python server (the official `a2a-sdk`).
+/// The Rust client against the Python server (the Ed Python SDK).
 #[tokio::test]
 #[ignore = "needs uv: cargo test -p boss-eval --test a2a -- --ignored"]
 async fn boss_asks_compass_before_acting() {
