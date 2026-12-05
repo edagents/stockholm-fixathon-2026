@@ -121,7 +121,7 @@ Start a new thread after rebuilding. **dev: open acp logs** in the command palet
 
 ### JetBrains IDEs
 
-AI Chat > Add Custom Agent opens `~/.jetbrains/acp.json`. Needs 2025.3.2 or newer with JetBrains AI.
+AI Chat > Add Custom Agent opens `~/.jetbrains/acp.json`. Needs 2025.3 or newer with AI Assistant. No JetBrains AI subscription is needed.
 
 ```json
 {

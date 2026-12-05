@@ -11,7 +11,8 @@ The scripts and commands here are for macOS and Linux.
 | A C linker | building Rust | `xcode-select --install` on macOS, `build-essential` on Debian and Ubuntu |
 | [uv](https://docs.astral.sh/uv/) | AI Compass and the A2A demo | `brew install uv`, or see the uv docs |
 
-uv downloads a suitable Python (3.11 or newer) if you don't have one. Keep a few GB free for
+uv downloads a suitable Python (3.11 or newer) if you don't have one. Compass's `a2a` extra builds
+the Ed Python SDK from source, so it needs Rust too. Keep a few GB free for
 `target/`.
 
 ## Check the setup
